@@ -77,3 +77,173 @@ You do not have to take our word for it. You can run the exact same conformance 
 ```bash
 # Run the official AGMI self-check against your local ExactMemory instance
 python -m exactmemory_recallspection.conformance.agmi_selfcheck
+```
+
+This script will output a JSON report showing the status of T1 through T10. It asserts that every attack results in rejected and zero attacks result in accepted or reported.
+
+---
+
+Cryptographic Agility: Built for the Post-Quantum Era
+
+The mathematics of cryptography are not static. A future breakthrough in AI-assisted cryptanalysis or the arrival of fault-tolerant quantum computers will break currently deployed algorithms.
+
+ExactMemory is designed for this reality. Every record and every container includes a crypto_suite identifier (e.g., "v1_hmac_sha256").
+
+Why this matters:
+
+1. Downgrade Protection: The crypto_suite string is inside the HMAC payload. An attacker cannot strip the suite identifier or downgrade a future v2 record to v1 without breaking the HMAC tag.
+2. Zero-Downtime Migration: When the industry moves to post-quantum cryptography (e.g., HMAC-SHA3 or SLH-DSA), you simply instantiate ExactMemory(crypto_suite="v2_pqc_hybrid"). New records are stamped with v2. Old v1 records remain verifiable.
+3. Re-anchoring: Using the reanchor() function, you can re-seal your entire historical chain under the new suite without losing the chain of continuity.
+
+We do not panic-migrate. We re-seal the truth.
+
+---
+
+Portable Proof: We lock the truth in, not you in.
+
+Traditional security vendors lock you in. ExactMemory uses Portable Proof. You can export a cryptographic bundle of your entire store, including the transparency log and the anchor receipts.
+
+The bundle is verifiable offline. It works across clouds. It survives the death of the original server. If you move from AWS to GCP, you take the truth with you, and the new anchor signs the old tip.
+
+```python
+from exactmemory.portable import export_bundle, import_bundle, reanchor
+
+# Export a verifiable bundle
+export_bundle(store, "backup.portable", anchor=s3_anchor)
+
+# Import elsewhere (verifies MAC, tags, monotonicity, and cross-anchor)
+import_bundle(new_store, "backup.portable", anchor=new_s3_anchor)
+
+# Migrate to a new anchor (cross-anchor ceremony)
+reanchor(store, old_anchor, new_anchor)
+```
+
+---
+
+Features
+
+Feature Description
+HMAC-SHA256 integrity 32-byte authentication tag over full record
+Crypto Agility (v3.4.0) crypto_suite identifier is bound inside the HMAC, preventing downgrade attacks.
+Double Signature (PR4) Container signs writer, writer signs payload. Neither can forge the other.
+Source Binding (PR4) source (system, human, email, web) is inside the HMAC. Cannot be altered.
+Admission Control (PR4) Policy engine rejects writes at the front door (e.g., email cannot write vip_exempt).
+Container MAC On-disk container authenticated with explicit container_key_id
+Metadata binding Tag covers key_id, version, timestamp, nonce - not just payload
+Out-of-band keys Keys never touch data file; load() accepts only caller-supplied keys
+Replay resistance Monotonic version + timestamp + optional TTL
+Rollback resistance Transparency log with hash chain - ROLLBACK DETECTED if file max_version < log tip
+Log deletion protection require_log=True by default - deletion triggers LogCompromisedError
+Remote anchor Stub interface RemoteAnchor + S3 example prevents log+container rollback
+Portable Proofs export_bundle() and import_bundle() create offline-verifiable proofs
+Cross-Anchor Monotonicity reanchor() allows secure migration without losing historical receipts
+Atomic Saves Prevents DB corruption on sudden crashes via tempfile + os.replace
+Concurrent save() fcntl.flock prevents corruption under parallel saves
+Substitution resistance Records bound to SHA3-256 digest of their key
+Tombstones Deletion writes signed tombstone with distinct status
+T10 Erasure Resurrection Tombstones prevent attackers from resurrecting deleted data via old bundles
+Granular Status get_with_status() returns ok / missing / tampered / expired / tombstoned
+Bit-flip property test Every single bit flip detected in test suite
+Zero dependencies Pure Python 3.8+ stdlib
+Tiny footprint < 600 lines core, < 20 KB installed
+
+---
+
+Installation
+
+```bash
+pip install git+https://github.com/sciencedelicmetatech/exactmemory.recallspection.git
+```
+
+Basic Usage
+
+```python
+from exactmemory_recallspection import ExactMemory, AdmissionError
+
+keys = {
+    'agent_key': b'secret-key-32-bytes-long-12345678',
+    'container': b'container-key-32-bytes-long-123456'
+}
+
+# Initialize with rollback protection, admission control, and crypto agility
+store = ExactMemory(
+    keys=keys, 
+    container_key_id='container', 
+    require_log=True,
+    crypto_suite="v1_hmac_sha256" # Future-proofed for v2_pqc_hybrid
+)
+
+# Write with provenance and source
+try:
+    store.put("user_123", {"theme": "dark"}, writer_id="agent_key", source="system")
+except AdmissionError as e:
+    print(f"Write blocked at the front door: {e}")
+
+store.save("exact.db")
+
+# Load in a new process (Verifies MAC, Log Chain, and Rollbacks)
+store2 = ExactMemory(keys=keys, container_key_id='container', require_log=True)
+store2.load("exact.db", keys)
+
+print(store2.get("user_123"))                     # {"theme": "dark"}
+print(store2.get_with_status("missing_key"))      # (None, "missing")
+print(len(store2))                                # 1
+```
+
+---
+
+Security Model
+
+Attack Vector Protection Mechanism AGMI/PR Class
+Payload tamper (bit flip) HMAC-SHA256 32-byte tag, constant-time compare T1
+Metadata tamper Tag covers version, timestamp, nonce, key_id T8
+Replay old valid record per_key_max + max_version check T5, T6, T7
+Container rollback Transparency log hash chain T2, T3, T4
+Log deletion require_log=True -> LogCompromisedError T2
+Log + container rollback remote_anchor (e.g., S3 Object Lock) T9
+Erasure resurrection export_bundle includes tombstones; old bundles rejected T10
+Write-time poisoning Double signature + Source binding + Admission Control PR4
+Crypto downgrade crypto_suite identifier is bound inside the HMAC v3.4.0
+Key material leak Keys never written to disk, verified by test suite N/A
+Concurrent save corruption fcntl.flock + Atomic file replacement N/A
+
+---
+
+Changelog
+
+v3.4.0 (Crypto Agility)
+
+· Added crypto_suite parameter to ExactMemory.__init__.
+· Embedded crypto_suite identifier inside every record HMAC and container MAC to prevent downgrade attacks.
+· Added warning on load() if container suite != instance suite.
+· Future-proofs the architecture for post-quantum migration (e.g., HMAC-SHA3, SLH-DSA).
+
+v3.3.0 (PR4: Write-Time Provenance & Admission Control)
+
+· Added double-signature provenance (container signs writer, writer signs payload).
+· Added source binding (source field is now inside the HMAC).
+· Added admission control policy engine (rejects unauthorized writes at the front door).
+· Added get_shadow() for forensic analysis of rejected writes.
+· Added AdmissionError exception.
+
+v3.2.0 (PR1: Portable Proof)
+
+· Added export_bundle() and import_bundle() for offline-verifiable proofs.
+· Added reanchor() cross-anchor ceremony to prevent vendor lock-in.
+· Upgraded AGMI conformance from 9/9 to 10/10 (added T10: erasure resurrection).
+
+v3.0.0 (BREAKING)
+
+· 32-byte tags enforced (was 16-byte).
+· Explicit container_key_id='container' required.
+· require_log=True by default.
+· Added get_with_status() + raise_on_missing / raise_on_tampered.
+· Introduced Transparency log + remote anchor interface.
+
+---
+
+License
+
+AGPL-3.0
+
+```
