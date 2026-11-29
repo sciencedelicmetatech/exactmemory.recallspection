@@ -5,7 +5,7 @@
 <h1>ExactMemory</h1>
 
 <p>
-  <strong>A tamper-evident, replay-resistant, rollback-resistant key-value store with transparency log, remote anchor, and portable proofs. Zero external dependencies.</strong>
+  <strong>A tamper-evident, replay-resistant, rollback-resistant key-value store with transparency log, remote anchor, portable proofs, and cryptographic agility. Zero external dependencies.</strong>
 </p>
 
 <p>
@@ -17,12 +17,12 @@
 > **Normative Spec:** [RPRS-1 v2.0.0](https://github.com/sciencedelicmetatech/recallspection/blob/main/spec/rprs-1.tex)
 
 [![AGMI](https://img.shields.io/badge/agmi-L4%20Conformant-0F4C5C)](https://agentmemoryintegrity.org/stores/recallspection-exact-anchor.html)
-[![Version](https://img.shields.io/badge/version-3.3.0-blue)]()
+[![Version](https://img.shields.io/badge/version-3.4.0-blue)]()
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue)]()
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)]()
+[![Crypto Agility](https://img.shields.io/badge/Crypto%20Agility-v1.0-8A2BE2)]()
 [![Tags](https://img.shields.io/badge/tags-32--byte%20HMAC--SHA256-blue)]()
 [![License](https://img.shields.io/badge/license-AGPL--3.0-green)]()
-[![agmi: measured](https://img.shields.io/badge/agmi-measured-0F4C5C)](https://agentmemoryintegrity.org/stores/recallspection-exact-anchor.html)
 </div>
 
 ---
