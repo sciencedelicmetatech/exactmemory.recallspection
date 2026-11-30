@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "exactmemory-recallspection"
-version = "3.3.0"
-description = "Tamper-evident exact key-value store v3.3.0. 32-byte HMAC-SHA256, transparency log, remote anchor, portable proofs, and PR4 front-door admission control (provenance + source binding). Zero dependencies, pure Python stdlib."
+version = "3.4.0"
+description = "Tamper-evident exact key-value store v3.4.0. 32-byte HMAC-SHA256, transparency log, remote anchor, portable proofs, PR4 admission control, and cryptographic agility. Zero dependencies, pure Python stdlib."
 readme = "README.md"
 license = { text = "AGPL-3.0" }
 authors = [
@@ -24,7 +24,9 @@ keywords = [
     "provenance",
     "portable-proof",
     "agent-memory",
-    "ai-safety"
+    "ai-safety",
+    "crypto-agility",
+    "post-quantum"
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
@@ -47,13 +49,12 @@ dependencies = []
 Homepage = "https://github.com/sciencedelicmetatech/exactmemory.recallspection"
 Repository = "https://github.com/sciencedelicmetatech/exactmemory.recallspection"
 Issues = "https://github.com/sciencedelicmetatech/exactmemory.recallspection/issues"
-Changelog = "https://github.com/sciencedelicmetatech/exactmemory.recallspection/blob/main/CHANGELOG.md"
 Paper = "https://doi.org/10.5281/zenodo.23378369"
 AGMI_Conformance = "https://agentmemoryintegrity.org/stores/recallspection-exact-anchor.html"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["exactmemory*"]
+include = ["exactmemory_recallspection*"]
 
 [tool.pytest.ini_options]
 testpaths = ["."]
