@@ -13,11 +13,12 @@
 </p>
 
 > **Architecture:** [Synthetic Intelligence Requires Exact Memory](https://doi.org/10.5281/zenodo.23378369)  
-> **AGMI Status:** Officially certified **Level L4** (10/10 attacks rejected)  
+> **AGMI Status:** Measured **Level L4** on v3.2.0 at `c62ef7ada64928418a7e5d3251a6b65d005599b6` (10/10 attacks rejected, 2026-10-15)  
+> **v3.5.0:** L5 candidate, unmeasured. See [AGMI.md](AGMI.md)  
 > **Normative Spec:** [RPRS-1 v2.0.0](https://github.com/sciencedelicmetatech/recallspection/blob/main/spec/rprs-1.tex)
 
 [![AGMI](https://img.shields.io/badge/agmi-L4%20Conformant-0F4C5C)](https://agentmemoryintegrity.org/stores/recallspection-exact-anchor.html)
-[![Version](https://img.shields.io/badge/version-3.4.0-blue)]()
+[![Version](https://img.shields.io/badge/version-3.5.0-blue)]()
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue)]()
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)]()
 [![Crypto Agility](https://img.shields.io/badge/Crypto%20Agility-v1.0-8A2BE2)]()
@@ -50,7 +51,9 @@ The library is **pure Python standard library**. It runs on Linux, macOS, Window
 
 ## Official AGMI Level L4 Conformance
 
-This core library powers the exact memory layer that achieved **Level L4 on the Agent Memory Integrity (AGMI) benchmark**, and extends the standard with **T10: Erasure Resurrection** protection.
+Measured version: **v3.2.0 at `c62ef7ada64928418a7e5d3251a6b65d005599b6`, 2026-10-15.** HEAD is unmeasured. Do not claim L4 for HEAD, and do not claim L5 until AGMI measures v3.5.0. Default anchor beside the store is not L4. L4 requires the anchor off the store.
+
+This core library powers the exact memory layer that achieved **Level L4 on the Agent Memory Integrity (AGMI) benchmark**. T10 erasure resurrection is standard in the AGMI bpm draft, not an extension.
 
 The AGMI suite tested ten storage-level edits. Recallspection (powered by `exactmemory`) rejected **10 out of 10** on the read path: 0 edits were served as genuine, and 0 were merely reported on audit.
 
@@ -103,10 +106,12 @@ Portable Proof: We lock the truth in, not you in.
 
 Traditional security vendors lock you in. ExactMemory uses Portable Proof. You can export a cryptographic bundle of your entire store, including the transparency log and the anchor receipts.
 
-The bundle is verifiable offline. It works across clouds. It survives the death of the original server. If you move from AWS to GCP, you take the truth with you, and the new anchor signs the old tip.
+The bundle is verifiable offline. It works across clouds. It survives the death of the original server. If you move from 【entity-AWS¦canonical_name=AWS】 to 【entity-GCP¦canonical_name=GCP】, you take the truth with you, and the new anchor signs the old tip.
+
+Portable Proof is not L5. Verification still needs the HMAC key.
 
 ```python
-from exactmemory.portable import export_bundle, import_bundle, reanchor
+from exactmemory_recallspection.portable import export_bundle, import_bundle, reanchor
 
 # Export a verifiable bundle
 export_bundle(store, "backup.portable", anchor=s3_anchor)
@@ -120,10 +125,34 @@ reanchor(store, old_anchor, new_anchor)
 
 ---
 
+## L5 Candidate (v3.5.0, unmeasured)
+
+L5 means verifiable by a third party without the store's cooperation. v3.5.0 is an L5 candidate only. It is not L5 achieved until AGMI measures v3.5.0 and awards it.
+
+The `exactmemory_recallspection/l5/` sidecar is additive only. No core edits to the read path, HMAC, container MAC, or transparency log.
+
+Checkpoint binding:
+
+```
+sha256(bundle) + store_id + seq + epoch + tombstones + prev_checkpoint_hash
+```
+
+The checkpoint is signed with Ed25519, a separate key from the HMAC keys. The anchor JSON is published outside the store, for example S3 Object Lock plus a git tag or release asset. The verifier takes the anchor as a separate input.
+
+Standalone verifier, no store, no HMAC key:
+
+```bash
+python -m exactmemory_recallspection.l5.verify_l5 backup.portable checkpoint.json anchor.json --expected-pubkey <HEX>
+python test/test_l5.py
+```
+
+---
+
 Features
 
 Feature Description
 HMAC-SHA256 integrity 32-byte authentication tag over full record
+L5 candidate (v3.5.0) Ed25519 checkpoint sidecar, standalone verifier, anchor outside store, unmeasured
 Crypto Agility (v3.4.0) crypto_suite identifier is bound inside the HMAC, preventing downgrade attacks.
 Double Signature (PR4) Container signs writer, writer signs payload. Neither can forge the other.
 Source Binding (PR4) source (system, human, email, web) is inside the HMAC. Cannot be altered.
@@ -211,14 +240,21 @@ Concurrent save corruption fcntl.flock + Atomic file replacement N/A
 
 Changelog
 
-v3.4.0 (Crypto Agility)
+v3.5.0 (L5 candidate, unmeasured)
+
+· Added additive `exactmemory_recallspection/l5/` sidecar. No core edits.
+· Ed25519 checkpoint binds sha256(bundle), store_id, seq, epoch, tombstones, and prev_checkpoint_hash.
+· Anchor JSON published outside the store. Standalone verifier needs no store and no HMAC key.
+· L5 candidate only. Do not claim L5 until AGMI measures v3.5.0.
+
+v3.4.0 (Crypto Agility, unmeasured)
 
 · Added crypto_suite parameter to ExactMemory.__init__.
 · Embedded crypto_suite identifier inside every record HMAC and container MAC to prevent downgrade attacks.
 · Added warning on load() if container suite != instance suite.
 · Future-proofs the architecture for post-quantum migration (e.g., HMAC-SHA3, SLH-DSA).
 
-v3.3.0 (PR4: Write-Time Provenance & Admission Control)
+v3.3.0 (PR4: Write-Time Provenance & Admission Control, unmeasured)
 
 · Added double-signature provenance (container signs writer, writer signs payload).
 · Added source binding (source field is now inside the HMAC).
@@ -226,11 +262,11 @@ v3.3.0 (PR4: Write-Time Provenance & Admission Control)
 · Added get_shadow() for forensic analysis of rejected writes.
 · Added AdmissionError exception.
 
-v3.2.0 (PR1: Portable Proof)
+v3.2.0 (PR1: Portable Proof, measured L4)
 
 · Added export_bundle() and import_bundle() for offline-verifiable proofs.
 · Added reanchor() cross-anchor ceremony to prevent vendor lock-in.
-· Upgraded AGMI conformance from 9/9 to 10/10 (added T10: erasure resurrection).
+· AGMI conformance 10/10, including T10 erasure resurrection.
 
 v3.0.0 (BREAKING)
 
@@ -245,5 +281,3 @@ v3.0.0 (BREAKING)
 License
 
 AGPL-3.0
-
-```
