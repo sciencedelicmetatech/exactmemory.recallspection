@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "exactmemory-recallspection"
-version = "3.4.0"
+version = "3.5.0"
 description = "Tamper-evident exact key-value store v3.4.0. 32-byte HMAC-SHA256, transparency log, remote anchor, portable proofs, PR4 admission control, and cryptographic agility. Zero dependencies, pure Python stdlib."
 readme = "README.md"
 license = { text = "AGPL-3.0" }
