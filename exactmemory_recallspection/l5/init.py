@@ -1,0 +1,1 @@
+"""L5 sidecar: checkpoint + standalone verifier. Additive only. No core edits."""
