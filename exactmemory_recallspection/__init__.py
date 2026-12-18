@@ -11,7 +11,7 @@ from .core import (
     RemoteAnchor,
 )
 
-__version__ = "3.3.0"  # <-- Bumped
+__version__ = "3.5.0"  # <-- Bumped
 
 __all__ = [
     "ExactMemory",
