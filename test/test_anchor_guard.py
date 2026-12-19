@@ -4,6 +4,7 @@ Tests for anchor policy and guarded ExactMemory load path.
 Rule under test:
     Production mode refuses missing, beside-store, and same-disk anchors.
     Rollback against the remote anchor refuses read.
+    Remote anchor tip must be readable, or load refuses.
     Dev mode warns and continues, except rollback still refuses.
 """
 
@@ -24,14 +25,22 @@ from exactmemory_recallspection import (
     AnchorConfig,
     AnchorPolicy,
     AnchorPolicyError,
+    FileTipProvider,
     GuardedStore,
+    HttpTipProvider,
+    RemoteAnchorTipProvider,
     create_exact_memory,
     load_exact_memory,
+    load_with_remote_anchor,
 )
 from exactmemory_recallspection.anchor_policy import (
     AnchorClass,
     classify_anchor,
     enforce_anchor_policy,
+)
+from exactmemory_recallspection.remote_anchor_tip import (
+    parse_tip_value,
+    provider_from_env,
 )
 
 KEYS = {
@@ -68,6 +77,24 @@ class FakeStore:
 
     def __len__(self):
         return len(self.data)
+
+class FakeS3Anchor:
+    def get_tip(self):
+        return {"tip": 6, "hash": "abc123"}
+
+class AttrAnchor:
+    tip = 6
+
+class TupleAnchor:
+    def latest(self):
+        return (6, "abc123")
+
+class BrokenAnchor:
+    def get_tip(self):
+        raise RuntimeError("network down")
+
+class HashOnlyAnchor:
+    tip = "abc123"
 
 class AnchorGuardTests(unittest.TestCase):
     def setUp(self):
@@ -295,6 +322,83 @@ class AnchorGuardTests(unittest.TestCase):
                     store_path=missing_store,
                     policy=AnchorPolicy.production(),
                 ),
+            ),
+        )
+
+    def test_parse_tip_value(self):
+        self.assertEqual(parse_tip_value(6), 6)
+        self.assertEqual(parse_tip_value("6"), 6)
+        self.assertEqual(parse_tip_value('{"tip": 6}'), 6)
+        self.assertEqual(parse_tip_value({"anchor_tip": 6}), 6)
+        self.assertEqual(parse_tip_value((6, "abc123")), 6)
+        self.assertIsNone(parse_tip_value("abc123"))
+        self.assertIsNone(parse_tip_value(True))
+        self.assertIsNone(parse_tip_value(None))
+
+    def test_remote_anchor_tip_provider_shapes(self):
+        self.assertEqual(RemoteAnchorTipProvider(FakeS3Anchor())(), 6)
+        self.assertEqual(RemoteAnchorTipProvider(AttrAnchor())(), 6)
+        self.assertEqual(RemoteAnchorTipProvider(TupleAnchor())(), 6)
+
+    def test_remote_anchor_tip_broken_refuses(self):
+        self.assert_policy_code(
+            "anchor_tip_unreadable",
+            lambda: RemoteAnchorTipProvider(BrokenAnchor())(),
+        )
+
+    def test_remote_anchor_tip_hash_only_refuses(self):
+        self.assert_policy_code(
+            "anchor_tip_unreadable",
+            lambda: RemoteAnchorTipProvider(HashOnlyAnchor())(),
+        )
+
+    def test_file_tip_provider(self):
+        tip_path = self.root / "tip.json"
+        tip_path.write_text('{"anchor_tip": 6}', encoding="utf-8")
+        self.assertEqual(FileTipProvider(str(tip_path))(), 6)
+
+        missing_path = str(self.root / "missing_tip.json")
+        self.assert_policy_code(
+            "anchor_tip_missing",
+            lambda: FileTipProvider(missing_path)(),
+        )
+
+    def test_http_tip_provider_rejects_insecure_url(self):
+        self.assert_policy_code(
+            "anchor_tip_url_insecure",
+            lambda: HttpTipProvider("http://example.com/tip"),
+        )
+
+    def test_provider_from_env_conflict_refuses(self):
+        self.assert_policy_code(
+            "anchor_tip_config_conflict",
+            lambda: provider_from_env(
+                {
+                    "EXACTMEMORY_ANCHOR_TIP_FILE": "tip.json",
+                    "EXACTMEMORY_ANCHOR_TIP_URL": "https://example.com/tip",
+                }
+            ),
+        )
+
+    def test_load_with_remote_anchor_refuses_without_tip_source(self):
+        self.assert_policy_code(
+            "anchor_tip_missing",
+            lambda: load_with_remote_anchor(
+                self.store_path,
+                KEYS,
+                env={},
+            ),
+        )
+
+    def test_load_with_remote_anchor_refuses_conflicting_sources(self):
+        self.assert_policy_code(
+            "anchor_tip_config_conflict",
+            lambda: load_with_remote_anchor(
+                self.store_path,
+                KEYS,
+                remote_anchor=FakeS3Anchor(),
+                remote_tip_provider=lambda: 6,
+                env={},
             ),
         )
 
