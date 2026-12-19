@@ -109,7 +109,7 @@ We do not panic-migrate. We re-seal the truth.
 
 Traditional security vendors lock you in. ExactMemory uses Portable Proof. You can export a cryptographic bundle of your entire store, including the transparency log and the anchor receipts.
 
-The bundle is verifiable offline. It works across clouds. It survives the death of the original server. If you move from 【entity-AWS¦canonical_name=AWS】 to 【entity-GCP¦canonical_name=GCP】, you take the truth with you, and the new anchor signs the old tip.
+The bundle is verifiable offline. It works across clouds. It survives the death of the original server. If you move from AWS to GCP, you take the truth with you, and the new anchor signs the old tip.
 
 Portable Proof is not L5. Verification still needs the HMAC key.
 
@@ -157,6 +157,7 @@ python test/test_l5.py
 |---|---|
 | **HMAC-SHA256 integrity** | 32-byte authentication tag over full record |
 | **L5 candidate (v3.5.0)** | Ed25519 checkpoint sidecar, standalone verifier, anchor outside store, unmeasured |
+| **Anchor guard (HEAD, unmeasured)** | Production load and save refuse missing, beside-store, and same-disk anchors; remote anchor tip must be readable |
 | **Crypto Agility (v3.4.0)** | `crypto_suite` identifier is bound inside the HMAC, preventing downgrade attacks |
 | **Double Signature (PR4)** | Container signs writer, writer signs payload. Neither can forge the other |
 | **Source Binding (PR4)** | `source` (system, human, email, web) is inside the HMAC. Cannot be altered |
@@ -225,6 +226,117 @@ print(len(store2))                                # 1
 
 ---
 
+## Production Load Path
+
+Status: HEAD, unmeasured. This section does not change the measured v3.2.0 L4 result, and it is not an L5 claim.
+
+Basic Usage shows the low level store. Production code should load through the anchor guard.
+
+Rule: production mode refuses a missing anchor, a beside-store anchor, and a same-disk anchor. There is no silent fallback to a local anchor file.
+
+### Remote anchor
+
+Your `RemoteAnchor` object must expose a readable tip. `get_tip()` may return an integer, or a receipt such as `{"tip": 6}`.
+
+```python
+from exactmemory_recallspection import (
+    AnchorPolicyError,
+    load_with_remote_anchor,
+)
+
+try:
+    store = load_with_remote_anchor(
+        "exact.db",
+        keys,
+        remote_anchor=s3_anchor,
+    )
+except AnchorPolicyError as exc:
+    print(exc.code)
+    raise
+
+print(store.get("user_123"))
+```
+
+If the remote tip cannot be read, load refuses. If the store tip is older than the remote anchor tip, load refuses with `anchor_rollback`. If the store tip is newer than the remote anchor tip and lag is above the policy limit, load refuses with `anchor_lag`. Default production lag limit is `0`.
+
+Save does not publish the remote anchor tip by itself. Your anchor flow must publish the new tip after save. Enable `check_lag_on_save` only if your save flow updates the anchor before save returns.
+
+### Tip source from env
+
+You may set the tip source in env instead of passing `remote_anchor`.
+
+```text
+EXACTMEMORY_ANCHOR_MODE=production
+EXACTMEMORY_ANCHOR_BACKEND=s3
+EXACTMEMORY_ANCHOR_TIP_URL=https://example.com/anchor/tip
+```
+
+The tip endpoint must return JSON such as `{"tip": 6}` or a plain integer. HTTPS is required, except localhost for local test.
+
+A tip file is also supported:
+
+```text
+EXACTMEMORY_ANCHOR_MODE=production
+EXACTMEMORY_ANCHOR_TIP_FILE=/mnt/anchor/tip.json
+```
+
+Set only one tip source. Two tip sources refuse with `anchor_tip_config_conflict`.
+
+```python
+from exactmemory_recallspection import load_with_remote_anchor
+
+store = load_with_remote_anchor("exact.db", keys)
+```
+
+### Create a new store
+
+```python
+from exactmemory_recallspection import (
+    AnchorConfig,
+    AnchorPolicy,
+    create_exact_memory,
+)
+
+store = create_exact_memory(
+    "exact.db",
+    keys,
+    anchor_config=AnchorConfig(
+        store_path="exact.db",
+        anchor_backend="s3",
+        policy=AnchorPolicy.production(),
+    ),
+)
+
+store.put("user_123", {"theme": "dark"}, writer_id="agent_key", source="system")
+store.save("exact.db")
+```
+
+### Local dev
+
+Dev mode allows a beside-store anchor, but it warns. Use dev mode only for local work and tests.
+
+```text
+EXACTMEMORY_ANCHOR_MODE=dev
+```
+
+`EXACTMEMORY_ALLOW_BESIDE_ANCHOR=1` is ignored in production mode.
+
+### Refusal codes
+
+| Code | Meaning |
+| --- | --- |
+| `anchor_missing` | No anchor is set |
+| `anchor_beside_store` | Anchor is beside the store |
+| `anchor_same_disk` | Anchor is on the same disk as the store |
+| `anchor_lag` | Store tip is ahead of anchor tip above the limit |
+| `anchor_rollback` | Store tip is older than remote anchor tip |
+| `anchor_tip_missing` | Remote anchor tip source is missing |
+| `anchor_tip_unreadable` | Remote anchor tip cannot be read or has no clear integer tip |
+| `anchor_tip_url_insecure` | Anchor tip URL does not use HTTPS |
+| `anchor_tip_config_conflict` | More than one anchor tip source is set |
+
+---
+
 ## Security Model
 
 | Attack Vector | Protection Mechanism | AGMI/PR Class |
@@ -235,6 +347,8 @@ print(len(store2))                                # 1
 | Container rollback | Transparency log hash chain | T2, T3, T4 |
 | Log deletion | `require_log=True` -> `LogCompromisedError` | T2 |
 | Log + container rollback | `remote_anchor` (e.g., S3 Object Lock) | T9 |
+| Anchor beside store | Production anchor guard refuses load and save, HEAD unmeasured | Anchor guard |
+| Remote anchor tip unreadable | Guarded load refuses, no silent skip of rollback check, HEAD unmeasured | Anchor guard |
 | Erasure resurrection | `export_bundle` includes tombstones; old bundles rejected | T10 |
 | Write-time poisoning | Double signature + Source binding + Admission Control | PR4 |
 | Crypto downgrade | `crypto_suite` identifier is bound inside the HMAC | v3.4.0 |
@@ -245,44 +359,6 @@ print(len(store2))                                # 1
 
 ## Changelog
 
-### v3.5.0 (L5 candidate, unmeasured)
+### Unreleased (Anchor guard, unmeasured)
 
-- Added additive `exactmemory_recallspection/l5/` sidecar. No core edits.
-- Ed25519 checkpoint binds sha256(bundle), store_id, seq, epoch, tombstones, and prev_checkpoint_hash.
-- Anchor JSON published outside the store. Standalone verifier needs no store and no HMAC key.
-- L5 candidate only. Do not claim L5 until AGMI measures v3.5.0.
-
-### v3.4.0 (Crypto Agility, unmeasured)
-
-- Added `crypto_suite` parameter to `ExactMemory.__init__`.
-- Embedded `crypto_suite` identifier inside every record HMAC and container MAC to prevent downgrade attacks.
-- Added warning on `load()` if container suite != instance suite.
-- Future-proofs the architecture for post-quantum migration (e.g., HMAC-SHA3, SLH-DSA).
-
-### v3.3.0 (PR4: Write-Time Provenance & Admission Control, unmeasured)
-
-- Added double-signature provenance (container signs writer, writer signs payload).
-- Added source binding (`source` field is now inside the HMAC).
-- Added admission control policy engine (rejects unauthorized writes at the front door).
-- Added `get_shadow()` for forensic analysis of rejected writes.
-- Added `AdmissionError` exception.
-
-### v3.2.0 (PR1: Portable Proof, measured L4)
-
-- Added `export_bundle()` and `import_bundle()` for offline-verifiable proofs.
-- Added `reanchor()` cross-anchor ceremony to prevent vendor lock-in.
-- AGMI conformance 10/10, including T10 erasure resurrection.
-
-### v3.0.0 (BREAKING)
-
-- 32-byte tags enforced (was 16-byte).
-- Explicit `container_key_id='container'` required.
-- `require_log=True` by default.
-- Added `get_with_status()` + `raise_on_missing` / `raise_on_tampered`.
-- Introduced Transparency log + remote anchor interface.
-
----
-
-## License
-
-AGPL-3.0
+- Added `anchor_policy.py`. Production mode refuses missing, beside-store,
