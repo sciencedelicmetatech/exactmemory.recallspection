@@ -1,3 +1,14 @@
+"""
+ExactMemory public package exports.
+
+Production load path:
+    load_exact_memory
+    create_exact_memory
+
+Low level store:
+    ExactMemory
+"""
+
 from .core import (
     ExactMemory,
     ExactMemoryError,
@@ -6,12 +17,41 @@ from .core import (
     LogCompromisedError,
     MissingKeyError,
     FormatVersionError,
-    AdmissionError,  # <-- Added for PR4
+    AdmissionError,
     TransparencyLog,
     RemoteAnchor,
 )
 
-__version__ = "3.5.0"  # <-- Bumped
+try:
+    from .core import (
+        IntegrityError,
+        TamperDetectedError,
+        ReplayDetectedError,
+        ExpiredRecordError,
+        UnknownKeyIdError,
+        KeyNotFoundError,
+    )
+except ImportError:
+    IntegrityError = ExactMemoryError
+    TamperDetectedError = TamperError
+    ReplayDetectedError = RollbackError
+    ExpiredRecordError = ExactMemoryError
+    UnknownKeyIdError = MissingKeyError
+    KeyNotFoundError = MissingKeyError
+
+from .anchor_policy import (
+    AnchorMode,
+    AnchorPolicy,
+    AnchorPolicyError,
+)
+from .guarded_store import (
+    AnchorConfig,
+    GuardedStore,
+    create_exact_memory,
+    load_exact_memory,
+)
+
+__version__ = "3.5.0"
 
 __all__ = [
     "ExactMemory",
@@ -21,14 +61,20 @@ __all__ = [
     "LogCompromisedError",
     "MissingKeyError",
     "FormatVersionError",
-    "AdmissionError",  # <-- Added
+    "AdmissionError",
     "TransparencyLog",
     "RemoteAnchor",
-    # v1 compat aliases (unchanged)
     "IntegrityError",
     "TamperDetectedError",
     "ReplayDetectedError",
     "ExpiredRecordError",
     "UnknownKeyIdError",
     "KeyNotFoundError",
+    "AnchorConfig",
+    "AnchorMode",
+    "AnchorPolicy",
+    "AnchorPolicyError",
+    "GuardedStore",
+    "create_exact_memory",
+    "load_exact_memory",
 ]
