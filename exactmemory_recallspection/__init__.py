@@ -58,7 +58,7 @@ from .remote_anchor_tip import (
     load_with_remote_anchor,
 )
 
-__version__ = "3.5.0"
+__version__ = "3.6.0"
 
 __all__ = [
     "ExactMemory",
