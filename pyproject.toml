@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "exactmemory-recallspection"
-version = "3.5.0"
-description = "Tamper-evident exact key-value store v3.4.0. 32-byte HMAC-SHA256, transparency log, remote anchor, portable proofs, PR4 admission control, and cryptographic agility. Zero dependencies, pure Python stdlib."
+version = "3.6.0"
+description = "Tamper-evident exact key-value store v3.6.0. 32-byte HMAC-SHA256, transparency log, remote anchor, production anchor guard, portable proofs, PR4 admission control, and cryptographic agility. Zero dependencies, pure Python stdlib."
 readme = "README.md"
 license = { text = "AGPL-3.0" }
 authors = [
-    { name = "Sciencedelic Metatech", email = "eliamraell@yandex.com" }
+    { name = "Sciencedelic Metatech", email = "eliamraell@yandex.com" },
 ]
 keywords = [
     "tamper-evident",
@@ -26,7 +26,9 @@ keywords = [
     "agent-memory",
     "ai-safety",
     "crypto-agility",
-    "post-quantum"
+    "post-quantum",
+    "anchor-guard",
+    "rollback-resistant",
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
@@ -46,7 +48,6 @@ requires-python = ">=3.8"
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/sciencedelicmetatech/exactmemory.recallspection"
 Repository = "https://github.com/sciencedelicmetatech/exactmemory.recallspection"
 Issues = "https://github.com/sciencedelicmetatech/exactmemory.recallspection/issues"
 Paper = "https://doi.org/10.5281/zenodo.23378369"
