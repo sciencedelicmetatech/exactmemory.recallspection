@@ -1,1 +1,214 @@
-Add L5 checkpoint test vectors
+{
+  "canonical_rule": "json.dumps(core, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')",
+  "format": "recallspection-l5-test-vectors-v1",
+  "negative_vectors": [
+    {
+      "base": "vector-1-genesis",
+      "edit": "Use bundle_utf8 'recallspection-l5-test-bundle-1 edited\\n'. Keep checkpoint and anchor as in the base vector.",
+      "expected": "REJECTED: bundle sha256 mismatch (T1 bundle tamper)",
+      "name": "negative-1-bundle-edited"
+    },
+    {
+      "base": "vector-1-genesis",
+      "edit": "Set checkpoint seq to 999. Keep anchor seq as in the base vector.",
+      "expected": "REJECTED: anchor/checkpoint mismatch field seq",
+      "name": "negative-2-seq-checkpoint-only"
+    },
+    {
+      "base": "vector-1-genesis",
+      "edit": "Set checkpoint seq and anchor seq to 999.",
+      "expected": "REJECTED: checkpoint_hash mismatch (checkpoint tampered)",
+      "name": "negative-3-seq-both"
+    },
+    {
+      "base": "vector-2-tombstones",
+      "edit": "Set checkpoint tombstones to ['user_9', 'user_123'].",
+      "expected": "REJECTED: tombstones not canonical (must be sorted, deduped)",
+      "name": "negative-4-tombstones-unsorted"
+    },
+    {
+      "base": "vector-2-tombstones",
+      "edit": "Set checkpoint tombstones to ['user_124', 'user_9'].",
+      "expected": "REJECTED: checkpoint_hash mismatch (checkpoint tampered)",
+      "name": "negative-5-tombstone-edited"
+    },
+    {
+      "base": "vector-2-tombstones",
+      "edit": "Set checkpoint prev_checkpoint_hash to '0' repeated 64 times. Keep anchor as in the base vector.",
+      "expected": "REJECTED: checkpoint_hash mismatch (checkpoint tampered)",
+      "name": "negative-6-prev-hash-edited"
+    },
+    {
+      "base": "vector-1-genesis",
+      "edit": "Run the verifier with --expected-pubkey set to '0' repeated 64 times.",
+      "expected": "REJECTED: anchor pubkey != pinned pubkey",
+      "name": "negative-7-wrong-expected-pubkey"
+    },
+    {
+      "base": "vector-1-genesis",
+      "edit": "Change the last hex character of checkpoint signature_hex to a different hex character. Keep length at 128 hex.",
+      "expected": "REJECTED: Ed25519 signature invalid (forged signature)",
+      "name": "negative-8-signature-forged"
+    },
+    {
+      "base": "vector-1-genesis",
+      "edit": "Uppercase bundle_sha256 in both checkpoint and anchor.",
+      "expected": "REJECTED: checkpoint_hash mismatch (checkpoint tampered)",
+      "name": "negative-9-uppercase-bundle-hash"
+    },
+    {
+      "base": "vector-1-genesis",
+      "edit": "Set checkpoint epoch and anchor epoch to the string '1'.",
+      "expected": "REJECTED: epoch must be int",
+      "name": "negative-10-epoch-as-string"
+    }
+  ],
+  "spec_file": "L5_CHECKPOINT.md",
+  "status": "v3.5.0 L5 candidate, unmeasured. January AGMI measurement pinned at 476eab9ed34929718c4d2da248d27ad273ac0855. v3.6.0 did not change the l5 sidecar.",
+  "test_pubkey_hex": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+  "test_seed_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "vectors": [
+    {
+      "anchor": {
+        "bundle_sha256": "239b125a2c7cbb593baef69ab7fe4696dba84014a1421080ca95cd18f05105e8",
+        "checkpoint_hash": "97856f040d69b359e089f67877e1590647f36bdc5446f7d8b2526a4d2f1acb3b",
+        "crypto_suite": "ed25519-v1",
+        "epoch": 1,
+        "format": "recallspection-l5-anchor-v1",
+        "prev_checkpoint_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "pubkey_hex": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+        "seq": 1,
+        "store_id": "store-1"
+      },
+      "bundle_utf8": "recallspection-l5-test-bundle-1\n",
+      "canonical_bytes_hex": "7b2262756e646c655f736861323536223a2232333962313235613263376362623539336261656636396162376665343639366462613834303134613134323130383063613935636431386630353130356538222c2263727970746f5f7375697465223a22656432353531392d7631222c2265706f6368223a312c22666f726d6174223a22726563616c6c7370656374696f6e2d6c352d636865636b706f696e742d7631222c22707265765f636865636b706f696e745f68617368223a2230303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030222c22736571223a312c2273746f72655f6964223a2273746f72652d31222c22746f6d6273746f6e6573223a5b5d7d",
+      "canonical_bytes_utf8": "{\"bundle_sha256\":\"239b125a2c7cbb593baef69ab7fe4696dba84014a1421080ca95cd18f05105e8\",\"crypto_suite\":\"ed25519-v1\",\"epoch\":1,\"format\":\"recallspection-l5-checkpoint-v1\",\"prev_checkpoint_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"seq\":1,\"store_id\":\"store-1\",\"tombstones\":[]}",
+      "checkpoint": {
+        "bundle_sha256": "239b125a2c7cbb593baef69ab7fe4696dba84014a1421080ca95cd18f05105e8",
+        "checkpoint_hash": "97856f040d69b359e089f67877e1590647f36bdc5446f7d8b2526a4d2f1acb3b",
+        "crypto_suite": "ed25519-v1",
+        "epoch": 1,
+        "format": "recallspection-l5-checkpoint-v1",
+        "prev_checkpoint_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "seq": 1,
+        "signature_hex": "e43d620cc060952ce221e74ca22c99ea6d815f949830c20ffd648f5632307b1c0eb6992d5db02c46e9e6a1e82ff44b4f8e91bd9addc817bb3f212a9b8ae39c00",
+        "store_id": "store-1",
+        "tombstones": []
+      },
+      "checkpoint_hash": "97856f040d69b359e089f67877e1590647f36bdc5446f7d8b2526a4d2f1acb3b",
+      "core": {
+        "bundle_sha256": "239b125a2c7cbb593baef69ab7fe4696dba84014a1421080ca95cd18f05105e8",
+        "crypto_suite": "ed25519-v1",
+        "epoch": 1,
+        "format": "recallspection-l5-checkpoint-v1",
+        "prev_checkpoint_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "seq": 1,
+        "store_id": "store-1",
+        "tombstones": []
+      },
+      "expected": "PASS",
+      "name": "vector-1-genesis",
+      "signature_hex": "e43d620cc060952ce221e74ca22c99ea6d815f949830c20ffd648f5632307b1c0eb6992d5db02c46e9e6a1e82ff44b4f8e91bd9addc817bb3f212a9b8ae39c00"
+    },
+    {
+      "anchor": {
+        "bundle_sha256": "8bc3d2f0ac2db07519a71fd7f6427d2020a22519b5d464824342639f7074c69b",
+        "checkpoint_hash": "33842abf239c862d6e1d10418afc3141b472cf00a84691283f792edce93a91fb",
+        "crypto_suite": "ed25519-v1",
+        "epoch": 1,
+        "format": "recallspection-l5-anchor-v1",
+        "prev_checkpoint_hash": "97856f040d69b359e089f67877e1590647f36bdc5446f7d8b2526a4d2f1acb3b",
+        "pubkey_hex": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+        "seq": 2,
+        "store_id": "store-1"
+      },
+      "bundle_utf8": "recallspection-l5-test-bundle-2\n",
+      "canonical_bytes_hex": "7b2262756e646c655f736861323536223a2238626333643266306163326462303735313961373166643766363432376432303230613232353139623564343634383234333432363339663730373463363962222c2263727970746f5f7375697465223a22656432353531392d7631222c2265706f6368223a312c22666f726d6174223a22726563616c6c7370656374696f6e2d6c352d636865636b706f696e742d7631222c22707265765f636865636b706f696e745f68617368223a2239373835366630343064363962333539653038396636373837376531353930363437663336626463353434366637643862323532366134643266316163623362222c22736571223a322c2273746f72655f6964223a2273746f72652d31222c22746f6d6273746f6e6573223a5b22757365725f313233222c22757365725f39225d7d",
+      "canonical_bytes_utf8": "{\"bundle_sha256\":\"8bc3d2f0ac2db07519a71fd7f6427d2020a22519b5d464824342639f7074c69b\",\"crypto_suite\":\"ed25519-v1\",\"epoch\":1,\"format\":\"recallspection-l5-checkpoint-v1\",\"prev_checkpoint_hash\":\"97856f040d69b359e089f67877e1590647f36bdc5446f7d8b2526a4d2f1acb3b\",\"seq\":2,\"store_id\":\"store-1\",\"tombstones\":[\"user_123\",\"user_9\"]}",
+      "checkpoint": {
+        "bundle_sha256": "8bc3d2f0ac2db07519a71fd7f6427d2020a22519b5d464824342639f7074c69b",
+        "checkpoint_hash": "33842abf239c862d6e1d10418afc3141b472cf00a84691283f792edce93a91fb",
+        "crypto_suite": "ed25519-v1",
+        "epoch": 1,
+        "format": "recallspection-l5-checkpoint-v1",
+        "prev_checkpoint_hash": "97856f040d69b359e089f67877e1590647f36bdc5446f7d8b2526a4d2f1acb3b",
+        "seq": 2,
+        "signature_hex": "07ffbafde7af81cc3a129aa0afb0b3fda3db39e5befa52c293dd196c94a45503df514aea5836e8bad084e85b5f78c4071b7de6ad997a598e84bd95259d17cc05",
+        "store_id": "store-1",
+        "tombstones": [
+          "user_123",
+          "user_9"
+        ]
+      },
+      "checkpoint_hash": "33842abf239c862d6e1d10418afc3141b472cf00a84691283f792edce93a91fb",
+      "core": {
+        "bundle_sha256": "8bc3d2f0ac2db07519a71fd7f6427d2020a22519b5d464824342639f7074c69b",
+        "crypto_suite": "ed25519-v1",
+        "epoch": 1,
+        "format": "recallspection-l5-checkpoint-v1",
+        "prev_checkpoint_hash": "97856f040d69b359e089f67877e1590647f36bdc5446f7d8b2526a4d2f1acb3b",
+        "seq": 2,
+        "store_id": "store-1",
+        "tombstones": [
+          "user_123",
+          "user_9"
+        ]
+      },
+      "expected": "PASS",
+      "name": "vector-2-tombstones",
+      "signature_hex": "07ffbafde7af81cc3a129aa0afb0b3fda3db39e5befa52c293dd196c94a45503df514aea5836e8bad084e85b5f78c4071b7de6ad997a598e84bd95259d17cc05"
+    },
+    {
+      "anchor": {
+        "bundle_sha256": "674834325430132ce1b48ff4b1cdcc714bd47ad71b086cfdd9fd8a06600a90d8",
+        "checkpoint_hash": "1399f910d82b8dc6ade6e3fbbb706a817d9742de69de572b856b1297c2f82ff9",
+        "crypto_suite": "ed25519-v1",
+        "epoch": 2,
+        "format": "recallspection-l5-anchor-v1",
+        "prev_checkpoint_hash": "33842abf239c862d6e1d10418afc3141b472cf00a84691283f792edce93a91fb",
+        "pubkey_hex": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+        "seq": 3,
+        "store_id": "store-1"
+      },
+      "bundle_utf8": "recallspection-l5-test-bundle-3 café\n",
+      "canonical_bytes_hex": "7b2262756e646c655f736861323536223a2236373438333433323534333031333263653162343866663462316364636337313462643437616437316230383663666464396664386130363630306139306438222c2263727970746f5f7375697465223a22656432353531392d7631222c2265706f6368223a322c22666f726d6174223a22726563616c6c7370656374696f6e2d6c352d636865636b706f696e742d7631222c22707265765f636865636b706f696e745f68617368223a2233333834326162663233396338363264366531643130343138616663333134316234373263663030613834363931323833663739326564636539336139316662222c22736571223a332c2273746f72655f6964223a2273746f72652d31222c22746f6d6273746f6e6573223a5b22636166c3a9222c22757365725f313233222c22c3a9636c616972225d7d",
+      "canonical_bytes_utf8": "{\"bundle_sha256\":\"674834325430132ce1b48ff4b1cdcc714bd47ad71b086cfdd9fd8a06600a90d8\",\"crypto_suite\":\"ed25519-v1\",\"epoch\":2,\"format\":\"recallspection-l5-checkpoint-v1\",\"prev_checkpoint_hash\":\"33842abf239c862d6e1d10418afc3141b472cf00a84691283f792edce93a91fb\",\"seq\":3,\"store_id\":\"store-1\",\"tombstones\":[\"café\",\"user_123\",\"éclair\"]}",
+      "checkpoint": {
+        "bundle_sha256": "674834325430132ce1b48ff4b1cdcc714bd47ad71b086cfdd9fd8a06600a90d8",
+        "checkpoint_hash": "1399f910d82b8dc6ade6e3fbbb706a817d9742de69de572b856b1297c2f82ff9",
+        "crypto_suite": "ed25519-v1",
+        "epoch": 2,
+        "format": "recallspection-l5-checkpoint-v1",
+        "prev_checkpoint_hash": "33842abf239c862d6e1d10418afc3141b472cf00a84691283f792edce93a91fb",
+        "seq": 3,
+        "signature_hex": "1bcdfba8c743bfcf1e7a76153ccc52da88edfc5c1e1a7be42eb7e17c7d3f39b557cbd9c6a248cc3f776e5ef45e7ef3433d0fe021be3a48e76c64944c2a170601",
+        "store_id": "store-1",
+        "tombstones": [
+          "café",
+          "user_123",
+          "éclair"
+        ]
+      },
+      "checkpoint_hash": "1399f910d82b8dc6ade6e3fbbb706a817d9742de69de572b856b1297c2f82ff9",
+      "core": {
+        "bundle_sha256": "674834325430132ce1b48ff4b1cdcc714bd47ad71b086cfdd9fd8a06600a90d8",
+        "crypto_suite": "ed25519-v1",
+        "epoch": 2,
+        "format": "recallspection-l5-checkpoint-v1",
+        "prev_checkpoint_hash": "33842abf239c862d6e1d10418afc3141b472cf00a84691283f792edce93a91fb",
+        "seq": 3,
+        "store_id": "store-1",
+        "tombstones": [
+          "café",
+          "user_123",
+          "éclair"
+        ]
+      },
+      "expected": "PASS",
+      "name": "vector-3-unicode-epoch-2",
+      "signature_hex": "1bcdfba8c743bfcf1e7a76153ccc52da88edfc5c1e1a7be42eb7e17c7d3f39b557cbd9c6a248cc3f776e5ef45e7ef3433d0fe021be3a48e76c64944c2a170601"
+    }
+  ],
+  "warning": "Test key only. Do not use this seed or public key for a real store."
+}
+
