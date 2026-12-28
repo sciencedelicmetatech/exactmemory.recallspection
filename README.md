@@ -14,11 +14,12 @@
 
 > **Architecture:** [Synthetic Intelligence Requires Exact Memory](https://doi.org/10.5281/zenodo.23378369)  
 > **AGMI Status:** Measured **Level L4** on v3.2.0 at `c62ef7ada64928418a7e5d3251a6b65d005599b6` (10/10 attacks rejected, 2026-10-15)  
-> **v3.5.0:** L5 candidate, unmeasured. See [AGMI.md](AGMI.md)  
+> **v3.5.0:** L5 candidate, unmeasured, January measurement pinned at `476eab9`. See [AGMI.md](AGMI.md)  
+> **v3.6.0:** Anchor guard, unmeasured. Production load path to be measured as a second row after tagging.  
 > **Normative Spec:** [RPRS-1 v2.0.0](https://github.com/sciencedelicmetatech/recallspection/blob/main/spec/rprs-1.tex)
 
 [![AGMI](https://img.shields.io/badge/agmi-L4%20Conformant-0F4C5C)](https://agentmemoryintegrity.org/stores/recallspection-exact-anchor.html)
-![Version](https://img.shields.io/badge/version-3.5.0-blue)
+![Version](https://img.shields.io/badge/version-3.6.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8%2B-blue)
 ![Zero Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
 ![Crypto Agility](https://img.shields.io/badge/Crypto%20Agility-v1.0-8A2BE2)
@@ -53,7 +54,7 @@ The library is **pure Python standard library**. It runs on Linux, macOS, Window
 
 ## Official AGMI Level L4 Conformance
 
-Measured version: **v3.2.0 at `c62ef7ada64928418a7e5d3251a6b65d005599b6`, 2026-10-15.** HEAD is unmeasured. Do not claim L4 for HEAD, and do not claim L5 until AGMI measures v3.5.0. Default anchor beside the store is not L4. L4 requires the anchor off the store.
+Measured version: **v3.2.0 at `c62ef7ada64928418a7e5d3251a6b65d005599b6`, 2026-10-15.** v3.6.0 is unmeasured. Do not claim L4 for v3.6.0, and do not claim L5 until AGMI measures v3.5.0. Default anchor beside the store is not L4. L4 requires the anchor off the store.
 
 This core library powers the exact memory layer that achieved **Level L4 on the Agent Memory Integrity (AGMI) benchmark**. T10 erasure resurrection is standard in the AGMI bpm draft, not an extension.
 
@@ -109,7 +110,7 @@ We do not panic-migrate. We re-seal the truth.
 
 Traditional security vendors lock you in. ExactMemory uses Portable Proof. You can export a cryptographic bundle of your entire store, including the transparency log and the anchor receipts.
 
-The bundle is verifiable offline. It works across clouds. It survives the death of the original server. If you move from AWS to GCP, you take the truth with you, and the new anchor signs the old tip.
+The bundle is verifiable offline. It works across clouds. It survives the death of the original server. If you move from 【entity-AWS¦canonical_name=AWS】 to 【entity-GCP¦canonical_name=GCP】, you take the truth with you, and the new anchor signs the old tip.
 
 Portable Proof is not L5. Verification still needs the HMAC key.
 
@@ -130,7 +131,7 @@ reanchor(store, old_anchor, new_anchor)
 
 ## L5 Candidate (v3.5.0, unmeasured)
 
-L5 means verifiable by a third party without the store's cooperation. v3.5.0 is an L5 candidate only. It is not L5 achieved until AGMI measures v3.5.0 and awards it.
+L5 means verifiable by a third party without the store's cooperation. v3.5.0 is an L5 candidate only. It is not L5 achieved until AGMI measures v3.5.0 and awards it. The January measurement is pinned at `476eab9`.
 
 The `exactmemory_recallspection/l5/` sidecar is additive only. No core edits to the read path, HMAC, container MAC, or transparency log.
 
@@ -157,7 +158,7 @@ python test/test_l5.py
 |---|---|
 | **HMAC-SHA256 integrity** | 32-byte authentication tag over full record |
 | **L5 candidate (v3.5.0)** | Ed25519 checkpoint sidecar, standalone verifier, anchor outside store, unmeasured |
-| **Anchor guard (HEAD, unmeasured)** | Production load and save refuse missing, beside-store, and same-disk anchors; remote anchor tip must be readable |
+| **Anchor guard (v3.6.0, unmeasured)** | Production load and save refuse missing, beside-store, and same-disk anchors; remote anchor tip must be readable |
 | **Crypto Agility (v3.4.0)** | `crypto_suite` identifier is bound inside the HMAC, preventing downgrade attacks |
 | **Double Signature (PR4)** | Container signs writer, writer signs payload. Neither can forge the other |
 | **Source Binding (PR4)** | `source` (system, human, email, web) is inside the HMAC. Cannot be altered |
@@ -166,7 +167,7 @@ python test/test_l5.py
 | **Metadata binding** | Tag covers `key_id`, version, timestamp, nonce, not just payload |
 | **Out-of-band keys** | Keys never touch data file; `load()` accepts only caller-supplied keys |
 | **Replay resistance** | Monotonic version + timestamp + optional TTL |
-| **Rollback resistance** | Transparency log with hash chain, `ROLLBACK DETECTED` if file `max_version` &lt; log tip |
+| **Rollback resistance** | Transparency log with hash chain, `ROLLBACK DETECTED` if file `max_version` < log tip |
 | **Log deletion protection** | `require_log=True` by default, deletion triggers `LogCompromisedError` |
 | **Remote anchor** | Stub interface `RemoteAnchor` + S3 example prevents log+container rollback |
 | **Portable Proofs** | `export_bundle()` and `import_bundle()` create offline-verifiable proofs |
@@ -179,7 +180,7 @@ python test/test_l5.py
 | **Granular Status** | `get_with_status()` returns ok / missing / tampered / expired / tombstoned |
 | **Bit-flip property test** | Every single bit flip detected in test suite |
 | **Zero dependencies** | Pure Python 3.8+ stdlib |
-| **Tiny footprint** | &lt; 600 lines core, &lt; 20 KB installed |
+| **Tiny footprint** | < 600 lines core, < 20 KB installed |
 
 ---
 
@@ -228,7 +229,7 @@ print(len(store2))                                # 1
 
 ## Production Load Path
 
-Status: HEAD, unmeasured. This section does not change the measured v3.2.0 L4 result, and it is not an L5 claim.
+Status: v3.6.0, unmeasured. This section does not change the measured v3.2.0 L4 result, and it is not an L5 claim. The v3.6.0 production load path is to be measured as a second row after tagging.
 
 Basic Usage shows the low level store. Production code should load through the anchor guard.
 
@@ -347,8 +348,8 @@ EXACTMEMORY_ANCHOR_MODE=dev
 | Container rollback | Transparency log hash chain | T2, T3, T4 |
 | Log deletion | `require_log=True` -> `LogCompromisedError` | T2 |
 | Log + container rollback | `remote_anchor` (e.g., S3 Object Lock) | T9 |
-| Anchor beside store | Production anchor guard refuses load and save, HEAD unmeasured | Anchor guard |
-| Remote anchor tip unreadable | Guarded load refuses, no silent skip of rollback check, HEAD unmeasured | Anchor guard |
+| Anchor beside store | Production anchor guard refuses load and save, v3.6.0 unmeasured | Anchor guard |
+| Remote anchor tip unreadable | Guarded load refuses, no silent skip of rollback check, v3.6.0 unmeasured | Anchor guard |
 | Erasure resurrection | `export_bundle` includes tombstones; old bundles rejected | T10 |
 | Write-time poisoning | Double signature + Source binding + Admission Control | PR4 |
 | Crypto downgrade | `crypto_suite` identifier is bound inside the HMAC | v3.4.0 |
@@ -359,6 +360,12 @@ EXACTMEMORY_ANCHOR_MODE=dev
 
 ## Changelog
 
-### Unreleased (Anchor guard, unmeasured)
+### v3.6.0 (Anchor guard, unmeasured)
 
-- Added `anchor_policy.py`. Production mode refuses missing, beside-store,
+- Added `anchor_policy.py`. Production mode refuses missing, beside-store, and same-disk anchors. Dev mode warns.
+- Added `guarded_store.py` with `load_exact_memory()` and `create_exact_memory()`.
+- Added `remote_anchor_tip.py` with `load_with_remote_anchor()`. Remote anchor tip must be readable, or load refuses.
+- Exported anchor guard names from the package.
+- Added `test/test_anchor_guard.py`.
+- L5 sidecar is unchanged from v3.5.0 and remains unmeasured.
+- Measured L4 remains v3.2.0 at `c62ef7ada64928418a7e5d3251a6b65d005599b6`.
